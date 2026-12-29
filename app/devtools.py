@@ -118,14 +118,15 @@ def overview():
     by_type = {t: dict(valid=0, expiring_soon=0, expired=0, missing=0) for t in DOC_TYPES}
     for r in rows:
         by_type[r["type"]][r["status"]] += 1
-    n = lambda sql: len(q(sql))
+    n = lambda sql, args=(): len(q(sql, args))
+    now = datetime.now().strftime("%Y-%m-%d %H:%M")
     return dict(
         totals=dict(citizens=n("SELECT id FROM citizens"),
                     expired=sum(r["status"] == "expired" for r in rows),
                     expiring_soon=sum(r["status"] == "expiring_soon" for r in rows),
                     missing=sum(r["status"] == "missing" and r["type"] not in OPTIONAL_DOCS for r in rows),
                     appointments=n("SELECT id FROM appointments"),
-                    free_slots=n("SELECT id FROM slots WHERE booked_by IS NULL"),
+                    free_slots=n("SELECT id FROM slots WHERE booked_by IS NULL AND starts_at > ?", (now,)),
                     messages=n("SELECT id FROM notifications")),
         by_type=[dict(type=t, label=DOC_TYPES[t], **v) for t, v in by_type.items()])
 

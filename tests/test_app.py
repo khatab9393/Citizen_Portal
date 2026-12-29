@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.db import ex  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services import doc_status  # noqa: E402
 
@@ -69,6 +70,15 @@ class ApiTests(unittest.TestCase):
         url = f"/api/appointments/{booked.json()['id']}"
         self.assertEqual(self.api.delete(url, headers=self.citizen("1001")).status_code, 404)
         self.assertEqual(self.api.delete(url, headers=head).status_code, 200)
+
+    def test_overview_ignores_past_free_slots(self):
+        head = self.developer()
+        free = lambda: self.api.get("/api/dev/overview", headers=head).json()["totals"]["free_slots"]
+        before = free()
+        self.assertGreater(before, 0)
+        _, past = ex("INSERT INTO slots(office_id,starts_at) VALUES(1,'2020-01-01 09:00')")
+        self.addCleanup(ex, "DELETE FROM slots WHERE id=?", (past,))
+        self.assertEqual(free(), before)
 
     def test_developer_request_without_ai(self):
         r = self.api.post("/api/dev/ask", json={"message": "Show expired licenses"}, headers=self.developer())
