@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Local database. The app creates a fresh one on first start.
+data/
+
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
